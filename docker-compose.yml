@@ -28,31 +28,31 @@ services:
       timeout: 5s
       retries: 5
 
-  consumer:
-    build:
-      context: .
-      dockerfile: EventFlowX.Consumer/Dockerfile
-    container_name: eventflowx_consumer
-    depends_on:
-      - rabbitmq
-      - mssql
-    environment:
-      - DOTNET_ENVIRONMENT=Docker
-      - INSTANCE_ID=worker-consumer
+  # consumer:
+    # build:
+      # context: .
+      # dockerfile: EventFlowX.Consumer/Dockerfile
+    # container_name: eventflowx_consumer
+    # depends_on:
+      # - rabbitmq
+      # - mssql
+    # environment:
+      # - DOTNET_ENVIRONMENT=Docker
+      # - INSTANCE_ID=worker-consumer
 
-  host:
-    build:
-      context: .
-      dockerfile: EventFlowX.Host/Dockerfile
-    container_name: eventflowx_host
-    ports:
-      - "8080:8080"
-    depends_on:
-      - rabbitmq
-      - mssql
-    environment:
-      - DOTNET_ENVIRONMENT=Docker
-      - INSTANCE_ID=worker-host
+  # host:
+    # build:
+    #   context: .
+    #   dockerfile: EventFlowX.Host/Dockerfile
+    # container_name: eventflowx_host
+    # ports:
+    #   - "8080:8080"
+    # depends_on:
+    #   - rabbitmq
+    #   - mssql
+    # environment:
+    #   - DOTNET_ENVIRONMENT=Docker
+    #   - INSTANCE_ID=worker-host
 
 volumes:
   rabbitmq_data:

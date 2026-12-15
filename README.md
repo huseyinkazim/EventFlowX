@@ -1,148 +1,58 @@
-# EventFlowX 🚀
+# EventFlowX
 
-EventFlowX is a **.NET 10 based distributed event-driven system** implementing:
-- Outbox Pattern
-- Inbox Pattern
-- RabbitMQ messaging
-- SQL Server persistence
-- Worker-based consumers
+Outbox/Inbox akışını yerel ortamda çalıştırmak için:
 
-It demonstrates how microservices communicate reliably using event-driven architecture with guaranteed delivery.
+Gereksinimler: Docker Desktop ve .NET 10 SDK.
 
----
+## 1. Altyapıyı başlat
 
-## 📌 Architecture Overview
+Docker Desktop açıkken proje klasöründe çalıştır:
 
-System consists of:
+```powershell
+docker compose up -d
+```
 
-### 🧩 Services
+Bu komut SQL Server ve RabbitMQ'yu başlatır. İlk açılışta servislerin hazır olması biraz sürebilir. Uygulamaları başlattığında `EventFlowX_Outbox` ve `EventFlowX_Inbox` veritabanları migration'larla otomatik oluşturulur.
 
-- **EventFlowX.Host**
-  - API entry point
-  - Creates Outbox events
-  - Publishes events via RabbitMQ
+- RabbitMQ yönetim ekranı: http://localhost:15672 — `admin` / `admin`
+- SQL Server: `localhost,1433` — `sa` / `Admin1234!`
 
-- **EventFlowX.Consumer**
-  - Background worker service
-  - Consumes RabbitMQ messages
-  - Writes to Inbox table
-  - Ensures idempotent processing
+## 2. Host uygulamalarını başlat
 
-- **RabbitMQ**
-  - Message broker
+Her komutu ayrı bir PowerShell terminalinde çalıştır. İki host örneği farklı portlarda çalışır:
 
-- **SQL Server**
-  - Stores:
-    - Outbox events
-    - Inbox events
-    - Processing state
+```powershell
+$env:ASPNETCORE_ENVIRONMENT="Development"; $env:INSTANCE_ID="host-1"; dotnet run --project .\EventFlowX.Host --no-launch-profile -- --urls http://localhost:5216
+```
 
----
+## 3. Consumer'ı başlat
 
-## 🔁 Event Flow
+Üçüncü bir PowerShell terminalinde:
 
-1. Client calls API:
+```powershell
+$env:ASPNETCORE_ENVIRONMENT="Development"; $env:INSTANCE_ID="consumer-1"; dotnet run --project .\EventFlowX.Consumer
+```
 
-POST /orders
+Birden fazla consumer çalıştırmak için aynı komutu başka terminalde farklı `INSTANCE_ID` ile tekrarla.
 
+## 4. Sipariş event'i gönder
 
-2. Host:
-- Creates Outbox Event
-- Saves to SQL Server
-- Publishes event to RabbitMQ
+İki host'a da `POST /orders` isteği gönder. Endpoint istek gövdesi beklemez:
 
-3. Consumer:
-- Receives event
-- Checks Inbox (idempotency)
-- Processes event
-- Stores result in Inbox table
+```powershell
+curl.exe -X POST http://localhost:5216/orders
+```
 
-4. DB becomes **source of truth for event tracking**
+Host terminalinde event'in yayınlandığını, consumer terminalinde işlendiğini görebilirsin. Outbox kayıtlarını görmek için:
 
----
-<img width="1521" height="867" alt="image" src="https://github.com/user-attachments/assets/8c048d7b-bcf0-442f-937c-80169bfbcdde" />
+```powershell
+curl.exe http://localhost:5216/events
+```
 
-## 📡 API Endpoints
+## Durdurma
 
-### ➤ Create Order Event
+Uygulamaları çalıştırdığın terminallerde `Ctrl+C`, altyapıyı durdurmak için:
 
-```http
-POST http://localhost:8080/orders
-
-
-Creates a new order event and publishes it.
-
-➤ Get Events
-GET http://localhost:8080/events
-
-Returns all processed events from Outbox + Inbox tracking.
-
-🐳 Run with Docker
-1. Start system
-docker compose up --build
-2. Services
-Service	URL
-Host API	http://localhost:8080
-
-RabbitMQ UI	http://localhost:15672
-
-SQL Server	localhost:1433
-🔐 Default Credentials
-RabbitMQ
-Username: admin
-Password: admin
-SQL Server
-User: sa
-Password: Admin1234!
-🧠 Key Concepts Implemented
-✔ Outbox Pattern
-
-Ensures reliable event publishing by storing events before sending.
-
-✔ Inbox Pattern
-
-Prevents duplicate processing (idempotency).
-
-✔ Worker Services
-
-Background consumers processing events asynchronously.
-
-✔ Event Driven Architecture
-
-Services communicate via events instead of direct calls.
-
-📊 Database Tables
-OutboxEvents
-InboxEvents
-Pods (worker tracking)
-🧪 How to Test
-1. Send event
-curl -X POST http://localhost:8080/orders
-2. Check database
-SELECT * FROM EventFlowX_Outbox.dbo.OutboxEvents;
-SELECT * FROM EventFlowX_Inbox.dbo.InboxEvents;
-3. Verify flow
-Outbox → Created by Host
-Inbox → Processed by Consumer
-📷 Example Flow
-API call creates event
-RabbitMQ delivers message
-Consumer processes it
-DB shows:
-Outbox: Created
-Inbox: Processed
-🛠 Tech Stack
-.NET 10
-ASP.NET Core
-Entity Framework Core
-SQL Server
-RabbitMQ
-Docker
-Background Services
-📌 Author
-
-Built by Hüseyin Kazım Tosun
-
-📄 License
-
-This project is for learning and demonstration purposes.
+```powershell
+docker compose down
+```
